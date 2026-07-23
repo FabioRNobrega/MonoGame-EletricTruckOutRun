@@ -1,3 +1,5 @@
+name: electric-truck-out-run
+
 services:
   dev:
     platform: linux/amd64

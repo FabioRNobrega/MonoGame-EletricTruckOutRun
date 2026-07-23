@@ -1,7 +1,7 @@
 SHELL := /bin/sh
 
-SOLUTION := EletricTruckOutRun.sln
-PROJECT := src/EletricTruckOutRun/EletricTruckOutRun.csproj
+SOLUTION := ElectricTruckOutRun.sln
+PROJECT := src/ElectricTruckOutRun.Game/ElectricTruckOutRun.Game.csproj
 COMPOSE := docker compose
 LOCAL_UID := $(shell id -u)
 LOCAL_GID := $(shell id -g)
@@ -21,7 +21,7 @@ help:
 	@echo "  make run                   Run through noVNC on http://localhost:6080"
 	@echo "  make watch                 Restart the game when source files change"
 	@echo "  make restore               Restore NuGet packages and local tools"
-	@echo "  make test                  Run all solution tests (none exist yet)"
+	@echo "  make test                  Run the Core xUnit test project"
 	@echo "  make format                Format C# source"
 	@echo "  make format-check          Verify C# formatting"
 	@echo "  make publish               Publish Linux, Windows, and both macOS builds"
@@ -35,7 +35,7 @@ docker-build:
 	$(COMPOSE_ENV) $(COMPOSE) build
 
 restore:
-	$(RUN) sh -lc "dotnet tool restore --tool-manifest src/EletricTruckOutRun/.config/dotnet-tools.json && dotnet restore $(SOLUTION)"
+	$(RUN) sh -lc "dotnet tool restore --tool-manifest src/ElectricTruckOutRun.Game/.config/dotnet-tools.json && dotnet restore $(SOLUTION)"
 
 build:
 	$(RUN) dotnet build $(SOLUTION) --configuration Debug

@@ -55,7 +55,7 @@ background_pids+=("$!")
 echo "MonoGame display: http://localhost:${NOVNC_PORT:-6080}/vnc.html?autoconnect=1&resize=scale"
 
 if [ "$#" -eq 0 ]; then
-    set -- dotnet run --project src/EletricTruckOutRun/EletricTruckOutRun.csproj
+    set -- dotnet run --project src/ElectricTruckOutRun.Game/ElectricTruckOutRun.Game.csproj
 fi
 
 "$@"

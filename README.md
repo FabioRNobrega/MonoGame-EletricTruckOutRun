@@ -34,7 +34,25 @@ The container deliberately uses `linux/amd64`, even on Apple Silicon. MonoGame's
 
 The Compose entrypoint restores the pinned project-local MonoGame tools whenever a disposable development container starts. This is necessary because `bin` and `obj` persist in the source mount while a previous container's .NET CLI tool registration does not.
 
-## Architecture
+## Solution Architecture
+
+Gameplay and simulation code belongs in the platform-independent Core project. The
+MonoGame application and the test project may both depend on Core, but Core never
+depends on either consumer:
+
+```mermaid
+flowchart BT
+    Game[ElectricTruckOutRun.Game] --> Core[ElectricTruckOutRun.Core]
+    Tests[ElectricTruckOutRun.Core.Tests] --> Core
+```
+
+- `ElectricTruckOutRun.Game` owns the MonoGame lifecycle, rendering, input, audio,
+  and content pipeline.
+- `ElectricTruckOutRun.Core` targets plain `net10.0` and must not reference
+  MonoGame or platform APIs.
+- `ElectricTruckOutRun.Core.Tests` is the xUnit test assembly for Core behavior.
+
+The container runtime is separate from those compile-time dependencies:
 
 ```mermaid
 flowchart LR
@@ -53,19 +71,25 @@ flowchart LR
 ## Project Structure
 
 ```text
-MonoGame-EletricTruckOutRun/
+MonoGame-ElectricTruckOutRun/
 ├── docs/
 │   └── vnc-development.md            # VNC architecture and Docker trade-offs
 ├── src/
-│   └── EletricTruckOutRun/
-│       ├── .config/
-│       │   └── dotnet-tools.json     # Pinned project-local MGCB tools
-│       ├── Content/
-│       │   └── Content.mgcb          # MonoGame content pipeline definition
-│       ├── EletricTruckOutRun.csproj # .NET 10 DesktopGL project
-│       ├── Game1.cs                  # Game initialization, update, and draw loop
-│       └── Program.cs                # Application entry point
+│   ├── ElectricTruckOutRun.Game/
+│   │   ├── .config/
+│   │   │   └── dotnet-tools.json     # Pinned project-local MGCB tools
+│   │   ├── Content/
+│   │   │   └── Content.mgcb          # MonoGame content pipeline definition
+│   │   ├── ElectricTruckOutRun.Game.csproj
+│   │   ├── Game1.cs                  # Game initialization, update, and draw loop
+│   │   └── Program.cs                # Application entry point
+│   └── ElectricTruckOutRun.Core/
+│       └── ElectricTruckOutRun.Core.csproj
+├── tests/
+│   └── ElectricTruckOutRun.Core.Tests/
+│       └── ElectricTruckOutRun.Core.Tests.csproj
 ├── scripts/
+│   ├── dev-entrypoint.sh             # Restores project-local tools
 │   └── run-game.sh                   # Xvfb/noVNC development launcher
 ├── artifacts/
 │   └── publish/                      # Generated self-contained releases; ignored by Git
@@ -73,7 +97,7 @@ MonoGame-EletricTruckOutRun/
 ├── docker-compose.yml                # Source mount, NuGet cache, user, and port wiring
 ├── Makefile                          # Complete development command surface
 ├── global.json                       # Pinned .NET SDK
-└── EletricTruckOutRun.sln
+└── ElectricTruckOutRun.sln
 ```
 
 ## Documentation
@@ -98,7 +122,7 @@ On Apple Silicon, Docker Desktop must have x86/amd64 emulation enabled. Current 
 
 ```bash
 git clone <repository-url>
-cd MonoGame-EletricTruckOutRun
+cd MonoGame-ElectricTruckOutRun
 ```
 
 ### 3. Optionally configure the display port
@@ -162,7 +186,7 @@ dotnet --info
 dotnet new list MonoGame
 dotnet restore
 dotnet build
-dotnet run --project src/EletricTruckOutRun/EletricTruckOutRun.csproj
+dotnet run --project src/ElectricTruckOutRun.Game/ElectricTruckOutRun.Game.csproj
 dotnet workload list
 dotnet workload install <workload>
 dotnet tool install <tool>
@@ -208,7 +232,10 @@ Run:
 make test
 ```
 
-The solution currently has no automated test project, so this command validates restore and solution discovery but executes no tests. When a test project is added to the solution, the same target will discover and run it through `dotnet test`.
+This builds and executes `ElectricTruckOutRun.Core.Tests` through `dotnet test`. The
+test project is intentionally empty at this architecture stage because writing unit
+tests is outside the scope of this refactor. Add Core tests there without taking a
+dependency on the Game project.
 
 The browser display validates the Linux execution path. It does not replace final native testing on each release platform.
 
@@ -250,20 +277,20 @@ Every build is self-contained, so the destination machine does not need .NET or 
 
 ```bash
 make publish-macos-arm64
-./artifacts/publish/osx-arm64/EletricTruckOutRun
+./artifacts/publish/osx-arm64/ElectricTruckOutRun.Game
 ```
 
 ### Publish and test on an Intel Mac
 
 ```bash
 make publish-macos-x64
-./artifacts/publish/osx-x64/EletricTruckOutRun
+./artifacts/publish/osx-x64/ElectricTruckOutRun.Game
 ```
 
 If the executable bit is lost while copying the output:
 
 ```bash
-chmod +x artifacts/publish/osx-arm64/EletricTruckOutRun
+chmod +x artifacts/publish/osx-arm64/ElectricTruckOutRun.Game
 ```
 
 The publish output is an unsigned directory containing a native Mach-O executable and its dependencies. It is suitable for local development testing, but it is not a signed `.app` bundle or installer. Public macOS distribution requires separate application bundling, code signing, entitlements where applicable, and Apple notarization. Those packaging steps are not defined by the supplied MonoGame getting-started documentation and are intentionally not invented here.
@@ -344,6 +371,14 @@ Compose provides meaningful value here: it declares the source bind mount, persi
 ### One development image
 
 A single SDK image keeps shell, build, content processing, run, and publish behavior consistent. A smaller runtime image would not help the local workflow because the game runs through the development container and native releases are emitted as ordinary artifacts.
+
+### Separate Game, Core, and test projects
+
+The DesktopGL application is an infrastructure shell around the game rules. Keeping
+simulation, race systems, AI, physics, road generation, and reusable utilities in
+Core makes that code testable without starting graphics or audio. The one-way
+project references enforce the boundary: Game and Core.Tests reference Core, while
+Core has no package or project reference to MonoGame or Game.
 
 ### Exact SDK and MonoGame versions
 

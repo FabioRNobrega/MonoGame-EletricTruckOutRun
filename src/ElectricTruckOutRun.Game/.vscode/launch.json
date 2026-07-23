@@ -5,10 +5,10 @@
     "version": "0.2.0",
     "configurations": [
       {
-        "name": "C#: EletricTruckOutRun Debug",
+        "name": "C#: ElectricTruckOutRun.Game Debug",
         "type": "dotnet",
         "request": "launch",
-        "projectPath": "${workspaceFolder}/EletricTruckOutRun.csproj"
+        "projectPath": "${workspaceFolder}/ElectricTruckOutRun.Game.csproj"
       }
     ],
   }
