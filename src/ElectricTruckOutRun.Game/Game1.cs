@@ -13,6 +13,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
     {
         _graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
+        _graphics.IsFullScreen = true;
         IsMouseVisible = true;
     }
 
@@ -42,7 +43,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
 
     protected override void Draw(GameTime gameTime)
     {
-        GraphicsDevice.Clear(Color.CornflowerBlue);
+        GraphicsDevice.Clear(Color.MonoGameOrange);
 
         // TODO: Add your drawing code here
 
