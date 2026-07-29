@@ -72,12 +72,14 @@ flowchart LR
 
 ```text
 MonoGame-ElectricTruckOutRun/
+├── .config/
+│   └── dotnet-tools.json             # Pinned solution-wide MGCB tools
+├── .vscode/
+│   └── launch.json                   # Solution-wide VS Code debug configuration
 ├── docs/
 │   └── vnc-development.md            # VNC architecture and Docker trade-offs
 ├── src/
 │   ├── ElectricTruckOutRun.Game/
-│   │   ├── .config/
-│   │   │   └── dotnet-tools.json     # Pinned project-local MGCB tools
 │   │   ├── Content/
 │   │   │   └── Content.mgcb          # MonoGame content pipeline definition
 │   │   ├── ElectricTruckOutRun.Game.csproj
@@ -89,7 +91,7 @@ MonoGame-ElectricTruckOutRun/
 │   └── ElectricTruckOutRun.Core.Tests/
 │       └── ElectricTruckOutRun.Core.Tests.csproj
 ├── scripts/
-│   ├── dev-entrypoint.sh             # Restores project-local tools
+│   ├── dev-entrypoint.sh             # Restores solution-wide tools
 │   └── run-game.sh                   # Xvfb/noVNC development launcher
 ├── artifacts/
 │   └── publish/                      # Generated self-contained releases; ignored by Git
@@ -142,7 +144,7 @@ NOVNC_PORT=6080
 ### 4. Build the game
 
 ```bash
-make build
+make docker-game-build
 ```
 
 The first invocation builds a relatively large development image because it includes the SDK, graphics stack, virtual display, Wine, and the official MonoGame effect-compiler environment. Docker caches those image layers, and NuGet packages persist in a named volume, so later builds are substantially faster.
@@ -152,7 +154,7 @@ The first invocation builds a relatively large development image because it incl
 ### Run the game
 
 ```bash
-make run
+make docker-run
 ```
 
 When the command prints the display URL, open:
@@ -168,7 +170,7 @@ The noVNC port binds only to `127.0.0.1`; it is not exposed to other machines on
 ### Watch source files
 
 ```bash
-make watch
+make docker-watch
 ```
 
 `dotnet watch` rebuilds and restarts the game after supported source changes. A game window cannot preserve its runtime state across a process restart.
@@ -176,7 +178,7 @@ make watch
 ### Open a development shell
 
 ```bash
-make shell
+make docker-shell
 ```
 
 Normal CLI workflows are available inside the container:
@@ -195,7 +197,7 @@ dotnet publish
 
 The repository is bind-mounted at `/workspace`, so source changes made inside or outside the shell are immediately visible on both sides.
 
-Running `dotnet run` directly requires an active display. Use `make run` for the prepared virtual display, or run the launcher from the shell:
+Running `dotnet run` directly requires an active display. Use `make docker-run` for the prepared virtual display, or run the launcher from the shell:
 
 ```bash
 ./scripts/run-game.sh
@@ -204,32 +206,32 @@ Running `dotnet run` directly requires an active display. Use `make run` for the
 ## Make Commands
 
 ```text
-make build                  Build the Debug configuration
-make run                    Run Linux DesktopGL through noVNC
-make watch                  Rebuild and restart on source changes
-make restore                Restore NuGet packages and local tools
-make test                   Run all test projects in the solution
-make format                 Apply dotnet format
-make format-check           Verify formatting without modifying files
-make publish                Publish every supported desktop RID
-make publish-linux          Publish linux-x64
-make publish-windows        Publish win-x64
-make publish-macos          Publish osx-arm64 and osx-x64
-make publish-macos-arm64    Publish Apple Silicon macOS
-make publish-macos-x64      Publish Intel macOS
-make shell                  Open Bash in the development container
-make clean                  Remove project and publish output
-make docker-build           Build only the development image
+make docker-game-build                 Build the Debug configuration
+make docker-run                        Run Linux DesktopGL through noVNC
+make docker-watch                      Rebuild and restart on source changes
+make docker-restore                    Restore NuGet packages and local tools
+make docker-test                       Run all test projects in the solution
+make docker-format                     Apply dotnet format
+make docker-format-check               Verify formatting without modifying files
+make docker-publish-game               Publish every supported desktop RID
+make docker-publish-game-linux         Publish linux-x64
+make docker-publish-game-windows       Publish win-x64
+make docker-publish-game-macos         Publish osx-arm64 and osx-x64
+make docker-publish-game-macos-arm64   Publish Apple Silicon macOS
+make docker-publish-game-macos-x64     Publish Intel macOS
+make docker-shell                      Open Bash in the development container
+make docker-clean                      Remove project and publish output
+make docker-build                      Build only the development image
 ```
 
-Every operational target runs in Docker. `make build` and the other targets pass the host UID and GID into Compose so bind-mounted files are not left owned by root on Linux.
+Every operational target runs in Docker. `make docker-game-build` and the other targets pass the host UID and GID into Compose so bind-mounted files are not left owned by root on Linux.
 
 ## Testing
 
 Run:
 
 ```bash
-make test
+make docker-test
 ```
 
 This builds and executes `ElectricTruckOutRun.Core.Tests` through `dotnet test`. The
@@ -244,10 +246,10 @@ The browser display validates the Linux execution path. It does not replace fina
 For the containerized development build:
 
 ```bash
-make run
+make docker-run
 ```
 
-Build output, exceptions, and application logs remain visible in the terminal. `make watch` provides a quick edit/rebuild/restart cycle.
+Build output, exceptions, and application logs remain visible in the terminal. `make docker-watch` provides a quick edit/rebuild/restart cycle.
 
 The supplied official MonoGame documentation describes source-level debugging through Visual Studio Code and C# Dev Kit. This repository does not install a graphical IDE or debugger on the host, because Docker and Make are the only required host dependencies. Breakpoint debugging therefore requires an optional host editor/debugger integration and is outside the Docker-only baseline.
 
@@ -258,7 +260,7 @@ The virtual display uses Mesa software rendering. This makes it portable but doe
 ### Publish every target
 
 ```bash
-make publish
+make docker-publish-game
 ```
 
 Outputs are written to:
@@ -276,14 +278,14 @@ Every build is self-contained, so the destination machine does not need .NET or 
 ### Publish and test on Apple Silicon
 
 ```bash
-make publish-macos-arm64
+make docker-publish-game-macos-arm64
 ./artifacts/publish/osx-arm64/ElectricTruckOutRun.Game
 ```
 
 ### Publish and test on an Intel Mac
 
 ```bash
-make publish-macos-x64
+make docker-publish-game-macos-x64
 ./artifacts/publish/osx-x64/ElectricTruckOutRun.Game
 ```
 
@@ -302,7 +304,7 @@ macOS may block an unsigned binary copied from another machine. Use Finder's **O
 The current project was generated from MonoGame's official cross-platform desktop template. To repeat that process from inside the container:
 
 ```bash
-make shell
+make docker-shell
 dotnet new install MonoGame.Templates.CSharp@3.8.4.1
 dotnet new mgdesktopgl -n MyGame -o src/MyGame
 dotnet new sln -n MyGame --format sln
@@ -324,7 +326,7 @@ and pin:
 <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.4.1" />
 ```
 
-Also retain the generated `.config/dotnet-tools.json`, which pins the MGCB command-line tools used by the build.
+Also retain the generated `.config/dotnet-tools.json`, which pins the MGCB command-line tools used by the build. In this repository that manifest lives at the solution root rather than under the individual project, so tool restore covers Game, Core, and the test project alike.
 
 ## Configuration
 
@@ -414,7 +416,7 @@ Then open the same noVNC path on the new port.
 
 ### The game is blank or noVNC does not connect
 
-Keep `make run` running in the terminal and wait for:
+Keep `make docker-run` running in the terminal and wait for:
 
 ```text
 MonoGame display: http://localhost:6080/vnc.html?autoconnect=1&resize=scale
@@ -446,11 +448,11 @@ Restore the executable bit if necessary, then use Finder's **Open** action or ap
 ### Rebuild from a clean project state
 
 ```bash
-make clean
-make build
+make docker-clean
+make docker-game-build
 ```
 
-`make clean` removes project and publish outputs but deliberately preserves the Docker image and NuGet cache.
+`make docker-clean` removes project and publish outputs but deliberately preserves the Docker image and NuGet cache.
 
 ## Official Documentation Boundary
 

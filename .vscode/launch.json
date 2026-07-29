@@ -8,7 +8,7 @@
         "name": "C#: ElectricTruckOutRun.Game Debug",
         "type": "dotnet",
         "request": "launch",
-        "projectPath": "${workspaceFolder}/ElectricTruckOutRun.Game.csproj"
+        "projectPath": "${workspaceFolder}/src/ElectricTruckOutRun.Game/ElectricTruckOutRun.Game.csproj"
       }
     ],
   }
